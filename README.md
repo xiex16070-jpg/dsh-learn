@@ -1,6 +1,10 @@
 # dsh-learn — DSH 的持久学习回路
 
+[安装与激活](#安装与激活) · [五个工具](#五个工具) · [自测](#自测) · [发布包](https://github.com/xiex16070-jpg/dsh-learn/releases/latest)
+
 **Persistent learning for DeepSeek Harness.** A Cordis plugin that turns a session's corrections, failures and fixes into ordinary DSH skills — so the next session starts already knowing them. Zero extra model calls. Keeps the system prompt stable; recall travels through the host's runtime-context channel.
+
+To try the verification suite offline, run `npm test` from the repository root with Node.js 22.19 or newer. The host tests use a temporary profile. The client tests replay simulated events and check how the plugin groups and labels them. Both run without a live DSH session or an install step.
 
 ![cover](docs/shots/01-cover.png)
 
@@ -892,23 +896,24 @@ learn action=doctor      # root / skills / host-root / legacy / budget / sidecar
 
 ## 自测
 
+在仓库根目录或解包后的 `package/` 目录，使用 Node.js 22.19 及以上版本运行完整自测。无需安装依赖或启动 DSH。
+
 ```bash
-node scripts/selftest.mjs
+npm test
 ```
 
-`scripts/selftest.mjs` 是**独立、零依赖**的纯断言脚本（`check(label, condition, extra)`，失败即 `process.exit(1)`），23 节：脱敏与注入筛查、写锁与状态、专属根与规则手术、P0-1 回归与反捕获门槛、**真实对话里的假阳性回归**、观测窗口、**真实事件流与 callId 配对**、候选→确认→强化→合并→撤回、归属与销毁权、curator 生命周期、工具边界、**探针（宿主说了算）**、**提供者契约（`validateCandidate` 不允许一行出错）**、迁移（看得见才搬 / 旧副本不能遮蔽新根）、常驻技能文件、**每个配置键都有读者**、账本（真实 hits 序列、轮转、有界读）、**宿主扩展点（守卫该拦的拦、提醒该静默时静默）**、**安全（变异测试没抓住的那几个守卫）**、真实签名解析。它**不碰真实的 `~/.dsh`**：每一节用 `<插件目录>/.selftest-home/<节名>` 做一次性的 DSH home。
+先运行宿主测试 `node scripts/selftest.mjs`，成功后再运行客户端测试 `node scripts/client-check.mjs`。两段各输出一行 `checks passed`，最后一行是 `all green`。排查单侧问题时可以单独运行对应命令。
+
+核对测试数量时请区分[发行包对应的源码](https://github.com/xiex16070-jpg/dsh-learn/tree/v0.3.13)与 `main`。例如 v0.3.13 发布后主分支补充了宿主测试，两份 `package.json` 的版本号仍然相同。
+
+`scripts/selftest.mjs` 是**独立、零依赖**的纯断言脚本（`check(label, condition, extra)`，失败即 `process.exit(1)`），23 节：脱敏与注入筛查、写锁与状态、专属根与规则手术、P0-1 回归与反捕获门槛、**真实对话里的假阳性回归**、观测窗口、**真实事件流与 callId 配对**、候选→确认→强化→合并→撤回、归属与销毁权、curator 生命周期、工具边界、**探针（宿主说了算）**、**提供者契约（`validateCandidate` 不允许一行出错）**、迁移（看得见才搬 / 旧副本不能遮蔽新根）、常驻技能文件、**每个配置键都有读者**、账本（真实 hits 序列、轮转、有界读）、**宿主扩展点（守卫该拦的拦、提醒该静默时静默）**、**安全（变异测试没抓住的那几个守卫）**、真实签名解析。它**不碰真实的 `~/.dsh`**：每次运行都在系统临时目录中新建一个 `dsh-learn-selftest-*` 目录，每节使用其中独立的子目录作为 DSH home。
 
 两件与真机安全有关的事：
 
 - 它在模块加载时就把 `process.env.DSH_PROFILE_DIR` 指向沙箱里的假 profile（并删掉 `DSH_PROFILE`），然后断言 `organize` **没有**动过那个文件——插件现在不该写用户的 profile 补丁，这条断言就是防止它退回去。
-- 成功时删掉沙箱，失败时保留现场供检查。
+- 成功时只清理本次运行的目录。断言失败时，终端会打印 `sandbox kept for inspection` 和保留路径，复跑不会覆盖这份现场。检查完毕后可按打印的路径清理该目录。
 
-当前实际状态：
-
-```
-808/808 checks passed — all green
-454/454 checks passed
-```
+在源码仓库中可另跑 `node --test test/selftest-isolation.test.mjs`。它在临时副本中故意触发一次文档断言失败，恢复 README 后重跑，并检查两次运行各自的保留和清理结果。
 
 「真实对话里的假阳性回归」那一节把**跑挂过插件的原话逐字抄进去**当夹具（含那 240 字的 PowerShell 脚本原文、
 `Now let me look inside D:\AI\deepseek-harness…`、`Small subdir recycling works once the process cwd is set to C:\…`），
