@@ -1,5 +1,5 @@
 /**
- * Standalone self-test for dsh-learn v0.2.0.
+ * Standalone host self-test for dsh-learn.
  *
  *   node scripts/selftest.mjs
  *
@@ -22,7 +22,8 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -78,7 +79,8 @@ import {
 } from '../lib/text.js';
 import { DEFAULT_SKILL_DESCRIPTION, DEFAULT_SKILL_NAME, defaultSkillText } from '../lib/skillfile.js';
 const here = dirname(fileURLToPath(import.meta.url));
-const SANDBOX = join(here, '..', '.selftest-home');
+// A retry or a concurrent run must leave a failed run's fixtures intact.
+const SANDBOX = mkdtempSync(join(tmpdir(), 'dsh-learn-selftest-'));
 
 /**
  * Event payloads copied from a real `session.v4.jsonl.zstd`, with paths
@@ -2935,7 +2937,7 @@ start('host — the guard refuses the wrong door and the nudge stays quiet when 
   // isInside, on its own: the whole guard rests on this being exact.
   eq('a child is inside', isInside(join(learned, 'a', 'b.md'), learned), true);
   eq('the root itself is inside', isInside(learned, learned), true);
-  eq('case does not matter on a drive path', isInside(learned.toUpperCase(), learned), true);
+  eq('case does not matter on a drive path', isInside('C:\\SKILLS\\LEARNED', 'c:\\skills\\learned'), true);
   eq('a prefix-sharing sibling is outside', isInside(`${learned}-old/x`, learned), false);
   eq('a parent is outside', isInside(dirname(learned), learned), false);
   eq('empty arguments are outside everything', isInside('', learned), false);
